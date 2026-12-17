@@ -689,6 +689,8 @@
         margin: 22px 0 0;
         text-align: center;
       }
+      /* shown only at the end, once the blessing is open */
+      .line-official[hidden] { display: none; }
       .line-official a {
         display: inline-flex;
         align-items: center;
@@ -905,7 +907,7 @@
         </div>
       </section>
 
-      <p class="line-official">
+      <p class="line-official" id="lineOfficial" hidden>
         <a href="https://lin.ee/vMdUk0v" target="_blank" rel="noopener noreferrer" aria-label="加入万京遊 Line 官方，接受最新好康訊息">💬 加入「万京遊」Line官方，接受最新好康訊息❤️ <span class="line-arrow" aria-hidden="true">👉</span></a>
       </p>
     </main>
@@ -955,6 +957,7 @@
         var giftLabel = document.getElementById("giftLabel");
         var giftOverlay = document.getElementById("giftOverlay");
         var blessing = document.getElementById("blessing");
+        var lineOfficial = document.getElementById("lineOfficial");
         var musicBtn = document.getElementById("musicBtn");
         var senderName = document.getElementById("senderName");
         var makeBtn = document.getElementById("makeBtn");
@@ -2273,6 +2276,7 @@
           }, 4300);
           flowTimeout(function () {
             blessing.hidden = false;
+            lineOfficial.hidden = false; /* LINE official appears only at the end */
             hint.textContent = "🎄";
             firework(0.68, 0.09, "#ff6b6b");
             blessing.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
@@ -2472,6 +2476,7 @@
           giftOverlay.hidden = true;
           giftOverlay.classList.remove("fading");
           blessing.hidden = true;
+          lineOfficial.hidden = true;
           result.hidden = true;
           hint.textContent = "點一下許願星星 ✨";
         }
