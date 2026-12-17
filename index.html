@@ -683,22 +683,51 @@
         line-height: 1.75;
         color: #6d3b12;
       }
-      /* ---------- LINE official, one small line under the blessing card ---------- */
+      /* ---------- LINE official button under the blessing card:
+         a clear, tappable, gently bouncing button ---------- */
       .line-official {
-        margin: 20px 0 0;
-        font-size: 0.95rem;
-        font-weight: 700;
+        margin: 22px 0 0;
+        text-align: center;
       }
       .line-official a {
-        color: #8ce8b0;
-        text-decoration: underline;
-        text-underline-offset: 4px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 92%;
+        padding: 13px 22px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #2fd35f, #06c755);
+        color: #ffffff;
+        font-size: 1.02rem;
+        font-weight: 900;
+        line-height: 1.45;
+        text-decoration: none;
+        box-shadow: 0 8px 22px rgba(6, 199, 85, 0.45);
         -webkit-tap-highlight-color: transparent;
+        animation: line-bounce 1.6s ease-in-out infinite;
+      }
+      .line-official .line-arrow {
+        display: inline-block;
+        font-size: 1.15em;
+        animation: line-arrow-nudge 1.6s ease-in-out infinite;
+      }
+      @keyframes line-bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes line-arrow-nudge {
+        0%, 100% { transform: translateX(0); }
+        50% { transform: translateX(5px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .line-official a,
+        .line-official .line-arrow {
+          animation: none;
+        }
       }
       .line-official a:focus-visible {
         outline: 3px solid #ffe9b0;
         outline-offset: 4px;
-        border-radius: 6px;
       }
       /* ---------- full-screen tornado light column ----------
          Fixed over the whole phone screen so the pillar can never be
@@ -877,7 +906,7 @@
       </section>
 
       <p class="line-official">
-        <a href="https://lin.ee/vMdUk0v" target="_blank" rel="noopener noreferrer">歡迎加入「万京遊」Line官方❤️</a>
+        <a href="https://lin.ee/vMdUk0v" target="_blank" rel="noopener noreferrer" aria-label="加入万京遊 Line 官方，接受最新好康訊息">💬 加入「万京遊」Line官方，接受最新好康訊息❤️ <span class="line-arrow" aria-hidden="true">👉</span></a>
       </p>
     </main>
 
