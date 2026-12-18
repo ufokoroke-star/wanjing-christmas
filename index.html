@@ -693,11 +693,13 @@
       .line-official[hidden] { display: none; }
       .line-official a {
         display: inline-flex;
+        flex-direction: column;
         align-items: center;
-        gap: 8px;
+        gap: 2px;
         max-width: 92%;
-        padding: 13px 22px;
-        border-radius: 999px;
+        padding: 14px 30px;
+        border-radius: 32px;
+        text-align: center;
         background: linear-gradient(180deg, #2fd35f, #06c755);
         color: #ffffff;
         font-size: 1.02rem;
@@ -888,6 +890,8 @@
           <p class="sender-name" id="senderBig">莎莉</p>
         </div>
         <button class="music-btn" id="musicBtn" type="button" aria-pressed="false">♪ 播放聖誕音樂</button>
+        <audio id="jingleAudio" src="assets/jingle.mp3" preload="auto"></audio>
+        <audio id="wishAudio" src="assets/wewish.mp3" preload="auto"></audio>
 
         <div class="make">
           <p class="lead">💙 請換成自己的照片，再寫上名字傳送 👇</p>
@@ -903,12 +907,11 @@
             <button class="btn btn-make" id="makeBtn" type="button">👉 製作</button>
           </div>
           <p class="make-note" id="makeNote" role="status"></p>
-          <p style="margin:6px 0 0;font-size:0.88rem;font-weight:700;color:#8a5a12">你的照片會跟著祝福一起傳給收到的人，名字和照片會一起出現。</p>
         </div>
       </section>
 
       <p class="line-official" id="lineOfficial" hidden>
-        <a href="https://lin.ee/vMdUk0v" target="_blank" rel="noopener noreferrer" aria-label="加入万京遊 Line 官方，接受最新好康訊息">💬 加入「万京遊」Line官方，接受最新好康訊息❤️ <span class="line-arrow" aria-hidden="true">👉</span></a>
+        <a href="https://lin.ee/vMdUk0v" target="_blank" rel="noopener noreferrer" aria-label="加入万京遊 Line 官方，接受最新好康訊息"><span><span class="line-arrow" aria-hidden="true">👉</span> 加入「万京遊」Line官方</span><span>接受最新好康訊息❤️</span></a>
       </p>
     </main>
 
@@ -1259,8 +1262,8 @@
         /* ----- music: two public-domain Christmas carols, richly arranged -----
            Star tap  -> "Jingle Bells": music-box melody, piano, string pad,
                         harp arpeggios, bass and sleigh bells.
-           Gift tap  -> "We Wish You a Merry Christmas": violin + music-box
-                        melody over a grand waltz (oom-pah-pah), timpani intro.
+           Gift tap  -> "We Wish You a Merry Christmas": a synthesized
+                        singing voice (formant + vibrato) over a soft waltz.
            Both are synthesized live with Web Audio; no recorded music is used. */
         var audioCtx = null;
         var masterGain = null;
@@ -1300,7 +1303,7 @@
           },
           wish: {
             title: "We Wish You a Merry Christmas",
-            bpm: 168,
+            bpm: 140,
             style: "waltz",
             totalBeats: 34,
             melody: [
@@ -1330,16 +1333,28 @@
           var AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return false;
           audioCtx = new AC();
+          /* limiter-style compressor: catches peaks so phone speakers
+             do not clip/distort ("破音") */
           var comp = audioCtx.createDynamicsCompressor();
-          comp.threshold.value = -18;
-          comp.knee.value = 24;
-          comp.ratio.value = 4;
-          comp.attack.value = 0.004;
-          comp.release.value = 0.24;
+          comp.threshold.value = -7;
+          comp.knee.value = 0;
+          comp.ratio.value = 20;
+          comp.attack.value = 0.003;
+          comp.release.value = 0.18;
           comp.connect(audioCtx.destination);
+          /* gentle soft clipping before the limiter for extra headroom */
+          var shaper = audioCtx.createWaveShaper();
+          var curve = new Float32Array(1024);
+          for (var ci = 0; ci < curve.length; ci++) {
+            var cx = (ci / (curve.length - 1)) * 2 - 1;
+            curve[ci] = Math.tanh(cx * 1.35) / Math.tanh(1.35);
+          }
+          shaper.curve = curve;
+          shaper.oversample = "2x";
+          shaper.connect(comp);
           masterGain = audioCtx.createGain();
-          masterGain.gain.value = 0.9;
-          masterGain.connect(comp);
+          masterGain.gain.value = 0.55;
+          masterGain.connect(shaper);
           /* generated hall reverb */
           var rate = audioCtx.sampleRate;
           var impulse = audioCtx.createBuffer(2, rate * 2.6, rate);
@@ -1352,7 +1367,7 @@
           reverbNode = audioCtx.createConvolver();
           reverbNode.buffer = impulse;
           var reverbWet = audioCtx.createGain();
-          reverbWet.gain.value = 0.5;
+          reverbWet.gain.value = 0.26;
           reverbNode.connect(reverbWet);
           reverbWet.connect(masterGain);
           /* gentle echo for the melody line */
@@ -1363,9 +1378,9 @@
           delayFilter.type = "lowpass";
           delayFilter.frequency.value = 2800;
           var feedback = audioCtx.createGain();
-          feedback.gain.value = 0.22;
+          feedback.gain.value = 0.13;
           var delayWet = audioCtx.createGain();
-          delayWet.gain.value = 0.1;
+          delayWet.gain.value = 0.045;
           delayIn.connect(delay);
           delay.connect(delayFilter);
           delayFilter.connect(feedback);
@@ -1454,8 +1469,8 @@
           var g = audioCtx.createGain();
           var attack = Math.min(0.55, dur * 0.4);
           g.gain.setValueAtTime(0.0001, when);
-          g.gain.exponentialRampToValueAtTime(0.011, when + attack);
-          g.gain.setValueAtTime(0.011, when + dur);
+          g.gain.exponentialRampToValueAtTime(0.0075, when + attack);
+          g.gain.setValueAtTime(0.0075, when + dur);
           g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.55);
           filter.connect(g);
           out(pb, g, false, 0);
@@ -1471,35 +1486,89 @@
             });
           });
         }
-        function violin(pb, midi, when, dur, gain) {
-          var filter = audioCtx.createBiquadFilter();
-          filter.type = "lowpass";
-          filter.frequency.value = 1750;
+        /* Synthesized singing voice: sawtooth source shaped by vowel
+           formant filters ("ah" -> "oh"), delayed vibrato, a soft pitch
+           scoop at note onset and a breath of noise. No recordings. */
+        function singingVoice(pb, midi, when, dur, gain) {
+          var freq = mtof(midi);
           var g = audioCtx.createGain();
+          var attack = Math.min(0.09, dur * 0.3);
+          var releaseAt = when + Math.max(dur - 0.05, attack + 0.05);
           g.gain.setValueAtTime(0.0001, when);
-          g.gain.exponentialRampToValueAtTime(gain, when + 0.07);
-          g.gain.setValueAtTime(gain, when + Math.max(dur - 0.06, 0.08));
-          g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.16);
-          filter.connect(g);
+          g.gain.exponentialRampToValueAtTime(gain, when + attack);
+          g.gain.setValueAtTime(gain, releaseAt);
+          g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.14);
           out(pb, g, true, 0);
+          var tone = audioCtx.createBiquadFilter();
+          tone.type = "lowpass";
+          tone.frequency.value = 3000;
+          tone.Q.value = 0.4;
+          tone.connect(g);
+          /* vowel formants: [frequency, Q, level] */
+          var formants = [];
+          [[730, 5, 0.55], [1090, 7, 0.3], [2440, 9, 0.1]].forEach(function (f) {
+            var bp = audioCtx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.setValueAtTime(f[0] * 1.08, when);
+            bp.frequency.exponentialRampToValueAtTime(f[0] * 0.94, when + Math.max(dur, 0.2));
+            bp.Q.value = f[1];
+            var fg = audioCtx.createGain();
+            fg.gain.value = f[2];
+            bp.connect(fg);
+            fg.connect(tone);
+            formants.push(bp);
+          });
           var lfo = register(pb, audioCtx.createOscillator());
-          lfo.frequency.value = 5.4;
+          lfo.type = "sine";
+          lfo.frequency.value = 5.2;
           var lfoGain = audioCtx.createGain();
           lfoGain.gain.setValueAtTime(0, when);
-          lfoGain.gain.linearRampToValueAtTime(7, when + 0.35);
+          lfoGain.gain.linearRampToValueAtTime(9, when + Math.min(0.45, dur));
           lfo.connect(lfoGain);
           lfo.start(when);
-          lfo.stop(when + dur + 0.25);
-          [-5, 5].forEach(function (cents) {
+          lfo.stop(when + dur + 0.2);
+          [[0, 1], [4, 0.35]].forEach(function (v) {
             var osc = register(pb, audioCtx.createOscillator());
             osc.type = "sawtooth";
-            osc.frequency.value = mtof(midi);
-            osc.detune.value = cents;
+            osc.frequency.value = freq;
+            osc.detune.setValueAtTime(v[0] - 28, when);
+            osc.detune.exponentialRampToValueAtTime(v[0] + 0.01, when + 0.09);
             lfoGain.connect(osc.detune);
-            osc.connect(filter);
+            var og = audioCtx.createGain();
+            og.gain.value = v[1];
+            osc.connect(og);
+            formants.forEach(function (bp) { og.connect(bp); });
             osc.start(when);
-            osc.stop(when + dur + 0.25);
+            osc.stop(when + dur + 0.2);
           });
+          /* soft fundamental for warmth */
+          var sub = register(pb, audioCtx.createOscillator());
+          sub.type = "sine";
+          sub.frequency.value = freq;
+          lfoGain.connect(sub.detune);
+          var subGain = audioCtx.createGain();
+          subGain.gain.value = 0.22;
+          sub.connect(subGain);
+          subGain.connect(tone);
+          sub.start(when);
+          sub.stop(when + dur + 0.2);
+          /* breath noise, very quiet */
+          var breath = register(pb, audioCtx.createBufferSource());
+          breath.buffer = noiseBuffer;
+          breath.loop = true;
+          var breathFilter = audioCtx.createBiquadFilter();
+          breathFilter.type = "bandpass";
+          breathFilter.frequency.value = 1400;
+          breathFilter.Q.value = 0.7;
+          var breathGain = audioCtx.createGain();
+          breathGain.gain.setValueAtTime(0.0001, when);
+          breathGain.gain.exponentialRampToValueAtTime(0.012, when + attack);
+          breathGain.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.1);
+          breath.connect(breathFilter);
+          breathFilter.connect(breathGain);
+          breathGain.connect(g);
+          breath.start(when, Math.random() * 0.5);
+          breath.stop(when + dur + 0.15);
         }
         function bassNote(pb, midi, when, dur, gain) {
           var filter = audioCtx.createBiquadFilter();
@@ -1549,7 +1618,7 @@
           osc.type = "sine";
           osc.frequency.setValueAtTime(112, when);
           osc.frequency.exponentialRampToValueAtTime(56, when + 0.55);
-          var g = envGain(pb, when, 0.42, 0.01, 1.25, false, 0);
+          var g = envGain(pb, when, 0.17, 0.01, 1.25, false, 0);
           osc.connect(g);
           osc.start(when);
           osc.stop(when + 1.35);
@@ -1568,15 +1637,15 @@
           var cursor = startAt;
           if (withIntro) {
             if (song.style === "jingle") {
-              glissando(pb, [72, 74, 76, 79, 81, 84, 86, 88], cursor, 0.075, 0.11);
-              sleighBell(pb, cursor + 0.1, 0.05, true);
-              sleighBell(pb, cursor + 0.45, 0.04, false);
+              glissando(pb, [72, 74, 76, 79, 81, 84, 86, 88], cursor, 0.075, 0.055);
+              sleighBell(pb, cursor + 0.1, 0.022, true);
+              sleighBell(pb, cursor + 0.45, 0.018, false);
               cursor += 0.95;
             } else {
               timpani(pb, cursor);
               stringsPad(pb, [59, 62, 67, 71], cursor, 0.85);
-              glissando(pb, [67, 71, 74, 79, 83, 86, 91], cursor + 0.08, 0.07, 0.1);
-              sleighBell(pb, cursor + 0.15, 0.055, true);
+              glissando(pb, [67, 71, 74, 79, 83, 86, 91], cursor + 0.08, 0.07, 0.05);
+              sleighBell(pb, cursor + 0.15, 0.024, true);
               cursor += 0.8;
             }
           }
@@ -1588,12 +1657,11 @@
             var dur = note[1] * beat;
             if (midi > 0) {
               if (song.style === "jingle") {
-                musicBox(pb, midi, t, 0.19, true, 0);
-                piano(pb, midi - 12, t, dur, 0.065, true, 0);
+                musicBox(pb, midi, t, 0.125, true, 0);
+                piano(pb, midi - 12, t, dur, 0.038, true, 0);
               } else {
-                violin(pb, midi, t, dur, 0.085);
-                musicBox(pb, midi, t, 0.09, true, 0);
-                piano(pb, midi - 12, t, dur, 0.055, true, 0);
+                singingVoice(pb, midi, t, dur, 0.19);
+                piano(pb, midi - 12, t, dur, 0.028, true, 0);
               }
             }
             t += dur;
@@ -1609,13 +1677,13 @@
             if (song.style === "jingle") {
               var bassBeats = segBeats >= 4 ? [0, 2] : segBeats >= 2 ? [0, 1] : [0];
               bassBeats.forEach(function (b, i) {
-                bassNote(pb, bass + (i === 1 ? 7 : 0), t + b * beat, beat * 1.7, 0.17);
+                bassNote(pb, bass + (i === 1 ? 7 : 0), t + b * beat, beat * 1.7, 0.085);
               });
             } else {
-              bassNote(pb, bass, t, beat * 1.15, 0.19);
+              bassNote(pb, bass, t, beat * 1.15, 0.09);
               for (var sb = 1; sb < segBeats; sb++) {
                 chord.forEach(function (midi) {
-                  piano(pb, midi, t + sb * beat, beat * 0.85, 0.038, false, 0);
+                  piano(pb, midi, t + sb * beat, beat * 0.85, 0.02, false, 0);
                 });
               }
             }
@@ -1625,12 +1693,12 @@
               var when = t + s * beat * 0.5;
               var arpNote = chord[pattern[s % 4] % chord.length] + 12;
               piano(pb, arpNote, when, beat * 0.9,
-                song.style === "jingle" ? 0.042 : 0.028, false, s % 2 ? 0.35 : -0.35);
+                song.style === "jingle" ? 0.023 : 0.014, false, s % 2 ? 0.35 : -0.35);
               if (song.style === "jingle") {
-                var accent = s % 4 === 0 ? 0.052 : s % 2 === 0 ? 0.036 : 0.022;
+                var accent = s % 4 === 0 ? 0.024 : s % 2 === 0 ? 0.016 : 0.01;
                 sleighBell(pb, when, accent, s % 4 === 0);
               } else if (s % 2 === 0) {
-                sleighBell(pb, when, s === 0 ? 0.04 : 0.024, s === 0);
+                sleighBell(pb, when, s === 0 ? 0.018 : 0.011, s === 0);
               }
             }
             t += segDur;
@@ -1653,6 +1721,16 @@
         }
         function stopPlayback(pb, fadeSeconds) {
           if (pb.timer) { clearTimeout(pb.timer); pb.timer = null; }
+          if (pb.audioEl) {
+            var el = pb.audioEl, startVol = el.volume, t0 = Date.now();
+            pb.fadeTimer = setInterval(function () {
+              var k = 1 - (Date.now() - t0) / (fadeSeconds * 1000);
+              if (k <= 0) { clearInterval(pb.fadeTimer); el.pause(); el.currentTime = 0; el.volume = 1; }
+              else el.volume = Math.max(0, startVol * k);
+            }, 40);
+            if (pb === playback) playback = null;
+            return;
+          }
           var now = audioCtx.currentTime;
           pb.bus.gain.cancelScheduledValues(now);
           pb.bus.gain.setValueAtTime(pb.bus.gain.value, now);
@@ -1666,18 +1744,39 @@
           }, fadeSeconds * 1000 + 120);
           if (pb === playback) playback = null;
         }
-        function startSong(key) {
-          if (!ensureAudio()) return;
+        function startSong(key, forceSynth) {
           currentSongKey = key;
           if (playback && playback.key === key) { updateMusicBtn(); return; }
+          if (!forceSynth) {
+            var el = document.getElementById(key === "jingle" ? "jingleAudio" : "wishAudio");
+            if (el) {
+              var oldPb = playback;
+              var filePb = { key: key, sources: [], timer: null, audioEl: el };
+              el.volume = 1;
+              try { el.currentTime = 0; } catch (e) {}
+              el.loop = true;
+              playback = filePb;
+              var pr = el.play();
+              if (pr && pr.catch) pr.catch(function () {
+                if (playback === filePb) { playback = null; startSong(key, true); }
+              });
+              el.onerror = function () {
+                if (playback === filePb) { playback = null; startSong(key, true); }
+              };
+              if (oldPb) stopPlayback(oldPb, 0.7);
+              updateMusicBtn();
+              return;
+            }
+          }
+          if (!ensureAudio()) return;
           var old = playback;
           var pb = { key: key, sources: [], timer: null };
           pb.bus = audioCtx.createGain();
           pb.bus.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-          pb.bus.gain.exponentialRampToValueAtTime(1, audioCtx.currentTime + 0.45);
+          pb.bus.gain.exponentialRampToValueAtTime(0.8, audioCtx.currentTime + 0.45);
           pb.bus.connect(masterGain);
           var reverbSend = audioCtx.createGain();
-          reverbSend.gain.value = 0.55;
+          reverbSend.gain.value = 0.3;
           pb.bus.connect(reverbSend);
           reverbSend.connect(reverbNode);
           pb.melodyBus = audioCtx.createGain();
@@ -1689,8 +1788,8 @@
           updateMusicBtn();
         }
         function sparkleChime() {
-          if (!playback || !audioCtx) return;
-          glissando(playback, [84, 88, 91, 96], audioCtx.currentTime + 0.02, 0.09, 0.11);
+          if (!playback || !audioCtx || playback.audioEl) return;
+          glissando(playback, [84, 88, 91, 96], audioCtx.currentTime + 0.02, 0.09, 0.055);
         }
         /* star: first song; gift: switch to the second song */
         function startStarMusic() {
