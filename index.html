@@ -891,7 +891,7 @@
         </div>
         <button class="music-btn" id="musicBtn" type="button" aria-pressed="false">♪ 播放聖誕音樂</button>
         <audio id="jingleAudio" src="assets/jingle.mp3" preload="auto"></audio>
-        <audio id="wishAudio" src="assets/wewish.mp3" preload="auto"></audio>
+        <audio id="wishAudio" src="assets/wewish.mp4" preload="auto"></audio>
 
         <div class="make">
           <p class="lead">💙 請換成自己的照片，再寫上名字傳送 👇</p>
@@ -1754,7 +1754,12 @@
               var filePb = { key: key, sources: [], timer: null, audioEl: el };
               el.volume = 1;
               try { el.currentTime = 0; } catch (e) {}
-              el.loop = true;
+              /* second song plays once and fades out in the file itself;
+                 looping it made the restart sound like a sudden bell */
+              el.loop = (key === "jingle");
+              el.onended = function () {
+                if (playback === filePb) { playback = null; updateMusicBtn(); }
+              };
               playback = filePb;
               var pr = el.play();
               if (pr && pr.catch) pr.catch(function () {
